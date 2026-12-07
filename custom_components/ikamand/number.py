@@ -91,6 +91,13 @@ class ProbeTargetTemperature(iKamandDevice, NumberEntity):
         return self._sensor_type
 
     @property
+    def native_unit_of_measurement(self):
+        """Thresholds for automations: stored in the HA system unit, so no conversion happens."""
+        if self.hass.config.units.temperature_unit == UnitOfTemperature.FAHRENHEIT:
+            return UnitOfTemperature.FAHRENHEIT
+        return UnitOfTemperature.CELSIUS
+
+    @property
     def name(self):
         """Return the name for this sensor."""
         return "Probe " + str(self._name) + " Target T°"
