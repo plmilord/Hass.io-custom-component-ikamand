@@ -32,6 +32,16 @@ urllib3_logger = logging.getLogger('urllib3')
 urllib3_logger.setLevel(logging.CRITICAL)
 
 
+def _http_get(url):
+    """GET url and decode the body, all in the executor.
+
+    Reading response.text may import codec modules (charset detection),
+    which Home Assistant flags as a blocking call inside the event loop.
+    """
+    response = requests.get(url, timeout=10)
+    return response.status_code, response.text
+
+
 class Ikamand:
     """A class for the iKamand API."""
 
@@ -61,10 +71,10 @@ class Ikamand:
         loop = asyncio.get_running_loop()
 
         try:
-            response = await loop.run_in_executor(None, lambda: requests.get(url, timeout=10))
+            status_code, text = await loop.run_in_executor(None, _http_get, url)
 
-            if response.status_code in GOOD_HTTP_CODES:
-                result = parse_qs(response.text)
+            if status_code in GOOD_HTTP_CODES:
+                result = parse_qs(text)
                 self._info = result
                 self._online = True
                 #_LOGGER.info("self._info = %s", self._info)
@@ -82,10 +92,10 @@ class Ikamand:
             loop = asyncio.get_running_loop()
 
             try:
-                response = await loop.run_in_executor(None, lambda: requests.get(url, timeout=10))
+                status_code, text = await loop.run_in_executor(None, _http_get, url)
 
-                if response.status_code in GOOD_HTTP_CODES:
-                    result = parse_qs(response.text)
+                if status_code in GOOD_HTTP_CODES:
+                    result = parse_qs(text)
 
                     if 'time' not in result or int(result['time'][0]) < 40:
                         self._data = {}

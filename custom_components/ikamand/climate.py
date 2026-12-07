@@ -3,8 +3,7 @@ from . import iKamandDevice
 from .const import _LOGGER, API, DOMAIN
 from datetime import timedelta
 from homeassistant.components.climate import ClimateEntity, ClimateEntityFeature, HVACMode
-from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
-from homeassistant.util.unit_conversion import TemperatureConverter
+from homeassistant.const import ATTR_TEMPERATURE, PRECISION_WHOLE, UnitOfTemperature
 
 SCAN_INTERVAL = timedelta(seconds=5)
 
@@ -52,26 +51,23 @@ class IkamandThermostat(iKamandDevice, ClimateEntity):
         return f"{self._ikamand.mac_address}#ikamand"
 
     @property
-    def temperature_unit(self):
-        """Return the unit of measurement which this thermostat uses."""
-        if self.hass.config.units.temperature_unit == UnitOfTemperature.FAHRENHEIT:
-            return UnitOfTemperature.FAHRENHEIT
+    def native_temperature_unit(self):
+        """The iKamand works in °C; Home Assistant converts for display."""
         return UnitOfTemperature.CELSIUS
 
     @property
-    def current_temperature(self):
-        """Return the current temperature."""
-        if self._ikamand.pit_temp != None:
-            if self.hass.config.units.temperature_unit == UnitOfTemperature.FAHRENHEIT:
-                return round(TemperatureConverter.convert(self._ikamand.pit_temp, UnitOfTemperature.CELSIUS, UnitOfTemperature.FAHRENHEIT))
-            return self._ikamand.pit_temp
-        return None
+    def precision(self):
+        """The iKamand reports whole degrees."""
+        return PRECISION_WHOLE
 
     @property
-    def target_temperature(self):
-        """Return the temperature we try to reach."""
-        if self.hass.config.units.temperature_unit == UnitOfTemperature.FAHRENHEIT:
-            return round(TemperatureConverter.convert(self._ikamand.target_pit_temp, UnitOfTemperature.CELSIUS, UnitOfTemperature.FAHRENHEIT))
+    def native_current_temperature(self):
+        """Return the current pit temperature (°C)."""
+        return self._ikamand.pit_temp
+
+    @property
+    def native_target_temperature(self):
+        """Return the target pit temperature (°C)."""
         return self._ikamand.target_pit_temp
 
     @property
@@ -92,7 +88,6 @@ class IkamandThermostat(iKamandDevice, ClimateEntity):
     async def async_set_hvac_mode(self, hvac_mode):
         """Set the operation mode."""
         if hvac_mode == HVACMode.HEAT:
-            # The device expects °C: use the native value, not the (possibly °F) displayed one
             await self._ikamand.start_ikamand(self._ikamand.target_pit_temp)
         elif hvac_mode == HVACMode.OFF:
             await self._ikamand.stop_ikamand()
@@ -100,26 +95,18 @@ class IkamandThermostat(iKamandDevice, ClimateEntity):
             _LOGGER.error("Invalid operation mode provided %s", hvac_mode)
 
     async def async_set_temperature(self, **kwargs):
-        """Set new target temperature."""
+        """Set new target temperature (Home Assistant already converted it to °C)."""
         temperature = kwargs.get(ATTR_TEMPERATURE)
-        if self.hass.config.units.temperature_unit == UnitOfTemperature.FAHRENHEIT:
-            temperature = round(TemperatureConverter.convert(temperature, UnitOfTemperature.FAHRENHEIT, UnitOfTemperature.CELSIUS))
-        await self._ikamand.start_ikamand(temperature)
+        await self._ikamand.start_ikamand(round(temperature))
 
     @property
     def min_temp(self):
-        """Return the minimum temperature."""
-        """The iKamand can control between 150°F-500°F (66°C-260°C)"""
-        if self.hass.config.units.temperature_unit == UnitOfTemperature.FAHRENHEIT:
-            return 150
+        """The iKamand can control between 150°F-500°F (66°C-260°C)."""
         return 66
 
     @property
     def max_temp(self):
-        """Return the maximum temperature."""
-        """The iKamand can control between 150°F-500°F (66°C-260°C)"""
-        if self.hass.config.units.temperature_unit == UnitOfTemperature.FAHRENHEIT:
-            return 500
+        """The iKamand can control between 150°F-500°F (66°C-260°C)."""
         return 260
 
     @property
