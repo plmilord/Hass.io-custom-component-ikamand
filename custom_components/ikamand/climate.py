@@ -92,7 +92,8 @@ class IkamandThermostat(iKamandDevice, ClimateEntity):
     async def async_set_hvac_mode(self, hvac_mode):
         """Set the operation mode."""
         if hvac_mode == HVACMode.HEAT:
-            await self._ikamand.start_ikamand(self.target_temperature)
+            # The device expects °C: use the native value, not the (possibly °F) displayed one
+            await self._ikamand.start_ikamand(self._ikamand.target_pit_temp)
         elif hvac_mode == HVACMode.OFF:
             await self._ikamand.stop_ikamand()
         else:

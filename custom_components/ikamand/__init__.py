@@ -6,6 +6,7 @@ import voluptuous as vol
 # Import the device class from the component that you want to support
 from .const import _LOGGER, API, DOMAIN, IKAMAND_COMPONENTS
 from .ikamand import Ikamand
+from homeassistant.config_entries import SOURCE_IMPORT
 from homeassistant.const import CONF_HOST
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers.entity import Entity
@@ -28,12 +29,12 @@ async def async_setup(hass, base_config):
     hass.data.setdefault(DOMAIN, {})
 
     if DOMAIN in base_config:
-        for entry in base_config[DOMAIN]:
-            hass.async_create_task(
-                hass.config_entries.flow.async_init(
-                    DOMAIN, context={"source": SOURCE_IMPORT}, data=entry
-                )
+        # CONFIG_SCHEMA defines a single device (a dict), not a list
+        hass.async_create_task(
+            hass.config_entries.flow.async_init(
+                DOMAIN, context={"source": SOURCE_IMPORT}, data=dict(base_config[DOMAIN])
             )
+        )
     return True
 
 
@@ -48,7 +49,8 @@ async def async_setup_entry(hass, config_entry):
     if not ikamand._online:
         raise ConfigEntryNotReady
 
-    hass.loop.create_task(ikamand.get_data())
+    # Tied to the config entry: cancelled automatically on unload/reload
+    config_entry.async_create_background_task(hass, ikamand.get_data(), f"{DOMAIN}_get_data")
 
     await hass.config_entries.async_forward_entry_setups(config_entry, IKAMAND_COMPONENTS)
 

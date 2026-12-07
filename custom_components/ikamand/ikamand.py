@@ -24,6 +24,7 @@ from .const import (
     TARGET_FOOD_TEMP,
     TARGET_PIT_TEMP,
     UNKNOWN_SEND_VAR1,
+    UPTIME,
 )
 from urllib.parse import parse_qs
 
@@ -86,7 +87,7 @@ class Ikamand:
                 if response.status_code in GOOD_HTTP_CODES:
                     result = parse_qs(response.text)
 
-                    if 'time' in result and int(result['time'][0]) < 40:
+                    if 'time' not in result or int(result['time'][0]) < 40:
                         self._data = {}
                         self._online = False
                     else:
@@ -102,9 +103,15 @@ class Ikamand:
 
             except (requests.RequestException, asyncio.TimeoutError):
                 self._online = False
+            except Exception:  # noqa: BLE001 - never let the polling loop die
+                _LOGGER.exception("Unexpected error while reading iKamand data")
+                self._online = False
 
-            if self._starting and int(time.time()) >= self._starting_end_time:
-                await self.shut_it_down()
+            try:
+                if self._starting and int(time.time()) >= self._starting_end_time:
+                    await self.shut_it_down()
+            except Exception:  # noqa: BLE001
+                _LOGGER.exception("Unexpected error while stopping Fire It Up")
 
             await asyncio.sleep(5)
 
@@ -220,7 +227,10 @@ class Ikamand:
         else:
             cook_end_time = current_time + 86400
 
-        if current_time - int(self._data_bck['time'][0]) < 600 and int(self._data_bck['acs'][0]):
+        last_time = int(self._data_bck.get(UPTIME, ['0'])[0])
+        last_cook_start = int(self._data_bck.get(COOK_START, ['0'])[0])
+
+        if current_time - last_time < 600 and last_cook_start:
             payload = {
                 COOK_START: 1,
                 COOK_ID: "",
