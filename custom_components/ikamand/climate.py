@@ -1,11 +1,8 @@
 """iKamand thermostats."""
-from . import iKamandDevice
-from .const import _LOGGER, API, DOMAIN
-from datetime import timedelta
+from .const import _LOGGER, COORDINATOR, DOMAIN
+from .entity import iKamandDevice
 from homeassistant.components.climate import ClimateEntity, ClimateEntityFeature, HVACMode
 from homeassistant.const import ATTR_TEMPERATURE, PRECISION_WHOLE, UnitOfTemperature
-
-SCAN_INTERVAL = timedelta(seconds=5)
 
 SUPPORT_HVAC = [HVACMode.HEAT, HVACMode.OFF]
 
@@ -13,22 +10,16 @@ SUPPORT_HVAC = [HVACMode.HEAT, HVACMode.OFF]
 async def async_setup_entry(hass, config_entry, async_add_entities):
     """Set up the iKamand thermostats."""
 
-    ikamand = hass.data[DOMAIN][config_entry.entry_id][API]
-    entities = []
+    coordinator = hass.data[DOMAIN][config_entry.entry_id][COORDINATOR]
 
-    entities.append(IkamandThermostat(ikamand, config_entry))
-
-    async_add_entities(entities, True)
+    async_add_entities([IkamandThermostat(coordinator, config_entry)])
 
 
 class IkamandThermostat(iKamandDevice, ClimateEntity):
     """Represents a iKamand thermostat."""
     _enable_turn_on_off_backwards_compatibility = False
-
-    def __init__(self, ikamand, config_entry):
-        """Initialize the device."""
-        super().__init__(ikamand, config_entry)
-        self._ikamand = ikamand
+    # The thermostat is the main feature of the device: it takes the device name
+    _attr_name = None
 
     @property
     def icon(self):
@@ -39,11 +30,6 @@ class IkamandThermostat(iKamandDevice, ClimateEntity):
     def supported_features(self):
         """Return the list of supported features."""
         return ClimateEntityFeature.TARGET_TEMPERATURE
-
-    @property
-    def name(self):
-        """Return the name of the thermostat, if any."""
-        return "iKamand"
 
     @property
     def unique_id(self):
@@ -93,11 +79,14 @@ class IkamandThermostat(iKamandDevice, ClimateEntity):
             await self._ikamand.stop_ikamand()
         else:
             _LOGGER.error("Invalid operation mode provided %s", hvac_mode)
+            return
+        await self.async_refresh_after_command()
 
     async def async_set_temperature(self, **kwargs):
         """Set new target temperature (Home Assistant already converted it to °C)."""
         temperature = kwargs.get(ATTR_TEMPERATURE)
         await self._ikamand.start_ikamand(round(temperature))
+        await self.async_refresh_after_command()
 
     @property
     def min_temp(self):
@@ -108,8 +97,3 @@ class IkamandThermostat(iKamandDevice, ClimateEntity):
     def max_temp(self):
         """The iKamand can control between 150°F-500°F (66°C-260°C)."""
         return 260
-
-    @property
-    def available(self) -> bool:
-        """Return True if entity is available."""
-        return self._ikamand.online

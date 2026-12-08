@@ -14,5 +14,28 @@
                 }
             }
         }
+    },
+    "entity": {
+        "number": {
+            "probe_target_temperature": {
+                "name": "Probe {probe} Target T°"
+            },
+            "set_fan_duration": {
+                "name": "Set Fan Duration"
+            }
+        },
+        "sensor": {
+            "fan": {
+                "name": "Fan"
+            },
+            "probe": {
+                "name": "Probe {probe}"
+            }
+        },
+        "switch": {
+            "fire_it_up": {
+                "name": "Fire It Up"
+            }
+        }
     }
 }
