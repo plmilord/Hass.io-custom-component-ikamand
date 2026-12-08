@@ -42,6 +42,22 @@ Copy the `custom_components/ikamand` to your custom_components folder. Reboot Ho
 
 [![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=ikamand)
 
+## Configuration
+
+The recommended way is the integrations page (see above). You can also configure the iKamand in `configuration.yaml`:
+
+```yaml
+ikamand:
+  host: 192.168.1.50  # IP address or host name of your iKamand
+```
+
+Restart Home Assistant. Please note:
+
+- The YAML entry is imported **once** as a regular integration entry; afterwards, the iKamand is managed from *Settings → Devices & services*. Later restarts do not create duplicates.
+- Only **one** iKamand can be configured this way.
+- Changing the `host` in YAML does **not** update the existing entry: a new address creates a second entry, and the old one must be deleted manually. Giving your iKamand a fixed IP address (DHCP reservation) is recommended.
+- The iKamand must be powered on and reachable when Home Assistant starts, otherwise the import is retried only at the next restart.
+
 ## Preview
 
 <span align="center">
@@ -70,11 +86,11 @@ Set Fan Duration | Number | ✓ | N/A
 
 ### To do
 
-- [ ] Bring the ability to configure this custom component via the entries in configuration.yaml
 - [ ] Setup an option to override the Home Assistant unit system for this custom component
 
 ### Completed
 
+- [x] Bring the ability to configure this custom component via the entries in configuration.yaml
 - [x] Better error and exception handling to make this component transparent to the user
 - [x] Integrate the main ```ikamand``` program to improve connectivity, better error handling and eliminate dependency
 - [x] Make the sensors work properly
