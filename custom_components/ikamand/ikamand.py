@@ -75,6 +75,11 @@ class Ikamand:
 
             if status_code in GOOD_HTTP_CODES:
                 result = parse_qs(text)
+                if not result.get(MAC_ADDRESS, [""])[0]:
+                    # The MAC identifies the device and its entities: without it, treat as not ready
+                    _LOGGER.warning("iKamand at %s did not report its MAC address", self.base_url)
+                    self._online = False
+                    return
                 self._info = result
                 self._online = True
                 #_LOGGER.info("self._info = %s", self._info)
@@ -283,12 +288,17 @@ class Ikamand:
     @property
     def firmware_version(self):
         """Return device firmware version."""
-        return self._info.get(FW_VERSION, [0])[0]
+        return self._info.get(FW_VERSION, [None])[0]
 
     @property
     def mac_address(self):
         """Return device MAC address."""
-        return self._info.get(MAC_ADDRESS, [0])[0]
+        return self._info.get(MAC_ADDRESS, [""])[0]
+
+    @property
+    def device_name(self):
+        """Return the device name, e.g. iKamand-693E."""
+        return f"iKamand-{self.mac_address[-4:]}" if self.mac_address else "iKamand"
 
     @property
     def online(self):

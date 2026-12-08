@@ -9,6 +9,7 @@ from .ikamand import Ikamand
 from homeassistant.config_entries import SOURCE_IMPORT
 from homeassistant.const import CONF_HOST
 from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.helpers.device_registry import format_mac
 from homeassistant.helpers.entity import Entity
 
 CONFIG_SCHEMA = vol.Schema(
@@ -38,6 +39,26 @@ async def async_setup(hass, base_config):
     return True
 
 
+def _migrate_entry_identity(hass, config_entry, ikamand):
+    """Give entries created before v2.5 a title and a unique ID (the device MAC)."""
+    updates = {}
+
+    if not config_entry.title:
+        updates["title"] = ikamand.device_name
+
+    if config_entry.unique_id is None:
+        unique_id = format_mac(ikamand.mac_address)
+        if not any(
+            entry.unique_id == unique_id
+            for entry in hass.config_entries.async_entries(DOMAIN)
+            if entry.entry_id != config_entry.entry_id
+        ):
+            updates["unique_id"] = unique_id
+
+    if updates:
+        hass.config_entries.async_update_entry(config_entry, **updates)
+
+
 async def async_setup_entry(hass, config_entry):
     """Set up iKamand from a config entry."""
 
@@ -48,6 +69,8 @@ async def async_setup_entry(hass, config_entry):
 
     if not ikamand._online:
         raise ConfigEntryNotReady
+
+    _migrate_entry_identity(hass, config_entry, ikamand)
 
     # Tied to the config entry: cancelled automatically on unload/reload
     config_entry.async_create_background_task(hass, ikamand.get_data(), f"{DOMAIN}_get_data")
@@ -89,6 +112,6 @@ class iKamandDevice(Entity):
         return {
             "identifiers": {(DOMAIN, self._ikamand.mac_address)},
             "manufacturer": "Kamado Joe",
-            "name": f"iKamand-{self._ikamand.mac_address[-4:]}",
+            "name": self._ikamand.device_name,
             "sw_version": self._ikamand.firmware_version,
         }

@@ -55,7 +55,7 @@ Restart Home Assistant. Please note:
 
 - The YAML entry is imported **once** as a regular integration entry; afterwards, the iKamand is managed from *Settings → Devices & services*. Later restarts do not create duplicates.
 - Only **one** iKamand can be configured this way.
-- Changing the `host` in YAML does **not** update the existing entry: a new address creates a second entry, and the old one must be deleted manually. Giving your iKamand a fixed IP address (DHCP reservation) is recommended.
+- The iKamand is identified by its MAC address: if its IP address changes, setting the new `host` (in YAML or through the integrations page) updates the existing entry instead of creating a second one. Giving your iKamand a fixed IP address (DHCP reservation) is still recommended.
 - The iKamand must be powered on and reachable when Home Assistant starts, otherwise the import is retried only at the next restart.
 
 ## Preview
