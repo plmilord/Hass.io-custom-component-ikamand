@@ -73,9 +73,6 @@ class iKamandDevice(Entity):
         self._ikamand = ikamand
         self._unique_id = "iKamand"
 
-    async def async_added_to_hass(self):
-        """Register state update callback."""
-
     @property
     def should_poll(self) -> bool:
         """Home Assistant will poll an entity when the should_poll property returns True."""
