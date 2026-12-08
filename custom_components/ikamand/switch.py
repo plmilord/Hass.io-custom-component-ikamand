@@ -2,6 +2,7 @@
 from .const import COORDINATOR, DOMAIN
 from .entity import iKamandDevice
 from homeassistant.components.switch import SwitchEntity
+from homeassistant.const import UnitOfTemperature
 
 
 async def async_setup_entry(hass, config_entry, async_add_entities):
@@ -29,12 +30,17 @@ class FireItUp(iKamandDevice, SwitchEntity):
 
     @property
     def extra_state_attributes(self):
-        """Return the state attributes of the device."""
-        attrs = {}
-        attrs["Recommended Times"] = ""
-        attrs["200-400°F"] = "10 min"
-        attrs["400-600°F"] = "20 min"
-        attrs["600+°F"] = "30 min"
+        """Return the recommended times, in the Home Assistant unit system."""
+        attrs = {"Recommended Times": ""}
+        if self.hass.config.units.temperature_unit == UnitOfTemperature.FAHRENHEIT:
+            attrs["200-400°F"] = "10 min"
+            attrs["400-600°F"] = "20 min"
+            attrs["600+°F"] = "30 min"
+        else:
+            # Same ranges as in °F, converted and rounded
+            attrs["93-204°C"] = "10 min"
+            attrs["204-316°C"] = "20 min"
+            attrs["316+°C"] = "30 min"
         return attrs
 
     @property
