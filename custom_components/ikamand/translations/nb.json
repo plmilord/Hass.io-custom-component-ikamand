@@ -14,5 +14,28 @@
                 }
             }
         }
+    },
+    "entity": {
+        "number": {
+            "probe_target_temperature": {
+                "name": "Probe {probe} måltemperatur"
+            },
+            "set_fan_duration": {
+                "name": "Varighet for tenning"
+            }
+        },
+        "sensor": {
+            "fan": {
+                "name": "Vifte"
+            },
+            "probe": {
+                "name": "Probe {probe}"
+            }
+        },
+        "switch": {
+            "fire_it_up": {
+                "name": "Tenn opp"
+            }
+        }
     }
 }

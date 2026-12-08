@@ -3,7 +3,9 @@ import logging
 
 _LOGGER = logging.getLogger(__name__)
 API = "api"
+COORDINATOR = "coordinator"
 DOMAIN = "ikamand"
+UPDATE_INTERVAL_SECONDS = 5
 IKAMAND_COMPONENTS = [
     "climate",
     "number",

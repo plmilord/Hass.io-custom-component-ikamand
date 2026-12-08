@@ -89,46 +89,42 @@ class Ikamand:
         except (requests.RequestException, asyncio.TimeoutError):
             self._online = False
 
-    async def get_data(self):
-        """Get iKamand data."""
+    async def poll(self):
+        """Read iKamand data once (called by the coordinator every few seconds)."""
         url = f"{self.base_url}data"
+        loop = asyncio.get_running_loop()
 
-        while True:
-            loop = asyncio.get_running_loop()
+        try:
+            status_code, text = await loop.run_in_executor(None, _http_get, url)
 
-            try:
-                status_code, text = await loop.run_in_executor(None, _http_get, url)
+            if status_code in GOOD_HTTP_CODES:
+                result = parse_qs(text)
 
-                if status_code in GOOD_HTTP_CODES:
-                    result = parse_qs(text)
-
-                    if 'time' not in result or int(result['time'][0]) < 40:
-                        self._data = {}
-                        self._online = False
-                    else:
-                        if not self._online or abs(int(result['time'][0]) - int(time.time())) > 60:
-                            await self.connection_recovery()
-                        else:
-                            self._data = self._data_bck = result
-                            self._online = True
-                            #_LOGGER.info("self._data = %s", self._data)
-                else:
+                if 'time' not in result or int(result['time'][0]) < 40:
                     self._data = {}
                     self._online = False
-
-            except (requests.RequestException, asyncio.TimeoutError):
+                else:
+                    if not self._online or abs(int(result['time'][0]) - int(time.time())) > 60:
+                        await self.connection_recovery()
+                    else:
+                        self._data = self._data_bck = result
+                        self._online = True
+                        #_LOGGER.info("self._data = %s", self._data)
+            else:
+                self._data = {}
                 self._online = False
-            except Exception:  # noqa: BLE001 - never let the polling loop die
-                _LOGGER.exception("Unexpected error while reading iKamand data")
-                self._online = False
 
-            try:
-                if self._starting and int(time.time()) >= self._starting_end_time:
-                    await self.shut_it_down()
-            except Exception:  # noqa: BLE001
-                _LOGGER.exception("Unexpected error while stopping Fire It Up")
+        except (requests.RequestException, asyncio.TimeoutError):
+            self._online = False
+        except Exception:  # noqa: BLE001 - never let polling stop
+            _LOGGER.exception("Unexpected error while reading iKamand data")
+            self._online = False
 
-            await asyncio.sleep(5)
+        try:
+            if self._starting and int(time.time()) >= self._starting_end_time:
+                await self.shut_it_down()
+        except Exception:  # noqa: BLE001
+            _LOGGER.exception("Unexpected error while stopping Fire It Up")
 
     async def post_commands(self, payload):
         """Send commands to iKamand."""
@@ -182,14 +178,13 @@ class Ikamand:
 
         await self.post_commands(payload)
 
-    async def start_cooking(self, food_probe: int):
-        """Start cooking."""
-        current_time = int(time.time())
+    async def start_cooking(self, food_probe: int, target_food_temp_c: int):
+        """Send a probe target to the iKamand while cooking (target in °C, as the device expects)."""
         payload = {
             COOK_START: 1,
             COOK_ID: food_probe,
             FOOD_PROBE: food_probe,
-            TARGET_FOOD_TEMP: getattr(self, f"probe_{food_probe}_target_temperature"),
+            TARGET_FOOD_TEMP: target_food_temp_c,
         }
 
         if self.cooking:

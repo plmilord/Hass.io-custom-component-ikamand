@@ -6,7 +6,6 @@ from .const import _LOGGER, DOMAIN
 from .ikamand import Ikamand
 from homeassistant import config_entries, exceptions
 from homeassistant.const import CONF_HOST
-from homeassistant.core import callback
 from homeassistant.helpers.device_registry import format_mac
 
 DATA_SCHEMA = vol.Schema(
@@ -14,13 +13,6 @@ DATA_SCHEMA = vol.Schema(
         vol.Required(CONF_HOST): str,
     }
 )
-
-
-@callback
-def configured_instances(hass):
-    """Return a set of configured iKamand instances."""
-
-    return {entry.title for entry in hass.config_entries.async_entries(DOMAIN)}
 
 
 class iKamandConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):

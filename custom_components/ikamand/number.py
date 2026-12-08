@@ -1,45 +1,39 @@
 """iKamand numbers."""
-from . import iKamandDevice
-from .const import _LOGGER, API, DOMAIN
-from datetime import timedelta
+from .const import COORDINATOR, DOMAIN
+from .entity import iKamandDevice
 from homeassistant.const import UnitOfTemperature
-from homeassistant.components.number import NumberDeviceClass, NumberEntity, RestoreNumber
+from homeassistant.components.number import NumberDeviceClass, RestoreNumber
 from homeassistant.util.unit_conversion import TemperatureConverter
-
-SCAN_INTERVAL = timedelta(seconds=5)
 
 
 async def async_setup_entry(hass, config_entry, async_add_entities):
     """Setup the iKamand numbers."""
 
-    ikamand = hass.data[DOMAIN][config_entry.entry_id][API]
-    entities = []
-
-    entities.append(SetFanDuration(ikamand, config_entry))
+    coordinator = hass.data[DOMAIN][config_entry.entry_id][COORDINATOR]
+    entities = [SetFanDuration(coordinator, config_entry)]
 
     for i in range(0, 3):
-        entities.append(ProbeTargetTemperature(i + 1, ikamand, config_entry))
+        entities.append(ProbeTargetTemperature(i + 1, coordinator, config_entry))
 
-    async_add_entities(entities, True)
+    async_add_entities(entities)
 
 
-class SetFanDuration(iKamandDevice, NumberEntity):
+class SetFanDuration(iKamandDevice, RestoreNumber):
     """Representation of Start iKamand number."""
 
-    def __init__(self, ikamand, config_entry):
-        """Initialise the device."""
-        super().__init__(ikamand, config_entry)
-        self._ikamand = ikamand
+    _attr_translation_key = "set_fan_duration"
+
+    async def async_added_to_hass(self):
+        """Restore the last duration after a Home Assistant restart."""
+        await super().async_added_to_hass()
+        last = await self.async_get_last_number_data()
+        if last is not None and last.native_value is not None:
+            self._ikamand._set_fan_duration = int(last.native_value)
 
     @property
     def unique_id(self):
         """Return the unique ID for this sensor."""
         return f"{self._ikamand.mac_address}#set_fan_duration"
-
-    @property
-    def name(self):
-        """Return the name for this sensor."""
-        return "Set Fan Duration"
 
     @property
     def icon(self):
@@ -64,22 +58,25 @@ class SetFanDuration(iKamandDevice, NumberEntity):
     async def async_set_native_value(self, value: int) -> None:
         """Set value of the number."""
         self._ikamand._set_fan_duration = int(value)
-
-    @property
-    def available(self) -> bool:
-        """Return True if entity is available."""
-        return self._ikamand.online
+        self.async_write_ha_state()
 
 
 class ProbeTargetTemperature(iKamandDevice, RestoreNumber):
-    """Representation of Start iKamand number."""
+    """Representation of Start iKamand number.
 
-    def __init__(self, item, ikamand, config_entry):
+    The target is kept in the Home Assistant system unit (°C or °F) because it
+    is mainly a threshold for automations; it is converted to °C when sent to
+    the iKamand.
+    """
+
+    _attr_translation_key = "probe_target_temperature"
+
+    def __init__(self, item, coordinator, config_entry):
         """Initialise the device."""
-        super().__init__(ikamand, config_entry)
-        self._ikamand = ikamand
+        super().__init__(coordinator, config_entry)
         self._name = item
         self._sensor_type = NumberDeviceClass.TEMPERATURE
+        self._attr_translation_placeholders = {"probe": str(item)}
 
     async def async_added_to_hass(self):
         """Restore the last target after a Home Assistant restart (not sent to the iKamand)."""
@@ -101,7 +98,7 @@ class ProbeTargetTemperature(iKamandDevice, RestoreNumber):
 
     @property
     def device_class(self):
-        """Return the class of this binary sensor."""
+        """Return the class of this number."""
         return self._sensor_type
 
     @property
@@ -110,11 +107,6 @@ class ProbeTargetTemperature(iKamandDevice, RestoreNumber):
         if self.hass.config.units.temperature_unit == UnitOfTemperature.FAHRENHEIT:
             return UnitOfTemperature.FAHRENHEIT
         return UnitOfTemperature.CELSIUS
-
-    @property
-    def name(self):
-        """Return the name for this sensor."""
-        return "Probe " + str(self._name) + " Target T°"
 
     @property
     def icon(self):
@@ -140,13 +132,18 @@ class ProbeTargetTemperature(iKamandDevice, RestoreNumber):
         return getattr(self._ikamand, f"_probe_{self._name}_target_temperature")
 
     async def async_set_native_value(self, value: int) -> None:
-        """Set value of the number."""
+        """Set value of the number and send it to the iKamand (in °C) while cooking."""
         setattr(self._ikamand, f"_probe_{self._name}_target_temperature", int(value))
-        await self._ikamand.start_cooking(self._name)
+        self.async_write_ha_state()
+
+        target_c = round(
+            TemperatureConverter.convert(value, self.native_unit_of_measurement, UnitOfTemperature.CELSIUS)
+        )
+        await self._ikamand.start_cooking(self._name, target_c)
 
     @property
     def available(self) -> bool:
-        """Return True if entity is available."""
-        if getattr(self._ikamand, f"probe_{self._name}") == None:
+        """Return True if the probe is plugged in and the iKamand is reachable."""
+        if getattr(self._ikamand, f"probe_{self._name}") is None:
             return False
-        return self._ikamand.online
+        return super().available

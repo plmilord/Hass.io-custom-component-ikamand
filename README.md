@@ -58,6 +58,10 @@ Restart Home Assistant. Please note:
 - The iKamand is identified by its MAC address: if its IP address changes, setting the new `host` (in YAML or through the integrations page) updates the existing entry instead of creating a second one. Giving your iKamand a fixed IP address (DHCP reservation) is still recommended.
 - The iKamand must be powered on and reachable when Home Assistant starts, otherwise the import is retried only at the next restart.
 
+### Temperature units
+
+Temperatures follow the Home Assistant unit system (°C or °F). To show a probe sensor or a probe target in another unit, open the entity in Home Assistant, go to its settings and change its *Unit of measurement*. The thermostat (climate entity) always follows the Home Assistant unit system.
+
 ## Preview
 
 <span align="center">
@@ -83,10 +87,6 @@ Probe 3 Target T° | Number | ✓ | N/A
 Set Fan Duration | Number | ✓ | N/A
 
 ## Task List
-
-### To do
-
-- [ ] Setup an option to override the Home Assistant unit system for this custom component
 
 ### Completed
 

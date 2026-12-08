@@ -14,5 +14,28 @@
                 }
             }
         }
+    },
+    "entity": {
+        "number": {
+            "probe_target_temperature": {
+                "name": "Sonda {probe} T° alvo"
+            },
+            "set_fan_duration": {
+                "name": "Duração do acendimento"
+            }
+        },
+        "sensor": {
+            "fan": {
+                "name": "Ventoinha"
+            },
+            "probe": {
+                "name": "Sonda {probe}"
+            }
+        },
+        "switch": {
+            "fire_it_up": {
+                "name": "Acender"
+            }
+        }
     }
 }

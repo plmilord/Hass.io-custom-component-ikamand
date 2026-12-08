@@ -14,5 +14,28 @@
                 }
             }
         }
+    },
+    "entity": {
+        "number": {
+            "probe_target_temperature": {
+                "name": "Sonde {probe} T\u00b0 cible"
+            },
+            "set_fan_duration": {
+                "name": "Dur\u00e9e d'allumage"
+            }
+        },
+        "sensor": {
+            "fan": {
+                "name": "Ventilateur"
+            },
+            "probe": {
+                "name": "Sonde {probe}"
+            }
+        },
+        "switch": {
+            "fire_it_up": {
+                "name": "Allumage"
+            }
+        }
     }
 }
