@@ -3,7 +3,8 @@ from . import iKamandDevice
 from .const import _LOGGER, API, DOMAIN
 from datetime import timedelta
 from homeassistant.const import UnitOfTemperature
-from homeassistant.components.number import NumberEntity, NumberDeviceClass
+from homeassistant.components.number import NumberDeviceClass, NumberEntity, RestoreNumber
+from homeassistant.util.unit_conversion import TemperatureConverter
 
 SCAN_INTERVAL = timedelta(seconds=5)
 
@@ -70,7 +71,7 @@ class SetFanDuration(iKamandDevice, NumberEntity):
         return self._ikamand.online
 
 
-class ProbeTargetTemperature(iKamandDevice, NumberEntity):
+class ProbeTargetTemperature(iKamandDevice, RestoreNumber):
     """Representation of Start iKamand number."""
 
     def __init__(self, item, ikamand, config_entry):
@@ -79,6 +80,19 @@ class ProbeTargetTemperature(iKamandDevice, NumberEntity):
         self._ikamand = ikamand
         self._name = item
         self._sensor_type = NumberDeviceClass.TEMPERATURE
+
+    async def async_added_to_hass(self):
+        """Restore the last target after a Home Assistant restart (not sent to the iKamand)."""
+        await super().async_added_to_hass()
+        last = await self.async_get_last_number_data()
+        if last is None or last.native_value is None:
+            return
+        value = last.native_value
+        unit = self.native_unit_of_measurement
+        if last.native_unit_of_measurement and last.native_unit_of_measurement != unit:
+            # The HA unit system changed since the value was saved
+            value = TemperatureConverter.convert(value, last.native_unit_of_measurement, unit)
+        setattr(self._ikamand, f"_probe_{self._name}_target_temperature", round(value))
 
     @property
     def unique_id(self):

@@ -2,9 +2,8 @@
 from . import iKamandDevice
 from .const import _LOGGER, API, DOMAIN
 from datetime import timedelta
-from homeassistant.components.sensor import SensorEntity
+from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.const import PERCENTAGE, UnitOfTemperature
-from homeassistant.util.unit_conversion import TemperatureConverter
 
 SCAN_INTERVAL = timedelta(seconds=1)
 
@@ -43,8 +42,8 @@ class iKamandFanSensor(iKamandDevice, SensorEntity):
         return self._name
 
     @property
-    def state(self):
-        """Return the state for this sensor."""
+    def native_value(self):
+        """Return the fan speed (%)."""
         return self._ikamand.fan_speed
 
     @property
@@ -53,9 +52,14 @@ class iKamandFanSensor(iKamandDevice, SensorEntity):
         return f"{self._ikamand.mac_address}#{self._name}"
 
     @property
-    def unit_of_measurement(self):
+    def native_unit_of_measurement(self):
         """Return the unit of measurement the value is expressed in."""
         return PERCENTAGE
+
+    @property
+    def state_class(self):
+        """Enable long-term statistics."""
+        return SensorStateClass.MEASUREMENT
 
     @property
     def available(self) -> bool:
@@ -83,13 +87,9 @@ class iKamandProbeSensor(iKamandDevice, SensorEntity):
         return 'Probe ' + str(self._name)
 
     @property
-    def state(self):
-        """Return the state for this sensor."""
-        if getattr(self._ikamand, f"probe_{self._name}") != None:
-            if self.hass.config.units.temperature_unit == UnitOfTemperature.FAHRENHEIT:
-                return round(TemperatureConverter.convert(getattr(self._ikamand, f"probe_{self._name}"), UnitOfTemperature.CELSIUS, UnitOfTemperature.FAHRENHEIT))
-            return getattr(self._ikamand, f"probe_{self._name}")
-        return None
+    def native_value(self):
+        """Return the probe temperature (°C); HA converts it to the system unit."""
+        return getattr(self._ikamand, f"probe_{self._name}")
 
     @property
     def unique_id(self):
@@ -97,11 +97,24 @@ class iKamandProbeSensor(iKamandDevice, SensorEntity):
         return f"{self._ikamand.mac_address}#probe_{self._name}"
 
     @property
-    def unit_of_measurement(self):
-        """Return the unit of measurement the value is expressed in."""
-        if self.hass.config.units.temperature_unit == UnitOfTemperature.FAHRENHEIT:
-            return UnitOfTemperature.FAHRENHEIT
+    def native_unit_of_measurement(self):
+        """The iKamand reports °C."""
         return UnitOfTemperature.CELSIUS
+
+    @property
+    def device_class(self):
+        """Temperature device class: enables automatic °F conversion."""
+        return SensorDeviceClass.TEMPERATURE
+
+    @property
+    def state_class(self):
+        """Enable long-term statistics."""
+        return SensorStateClass.MEASUREMENT
+
+    @property
+    def suggested_display_precision(self):
+        """Display whole degrees, as before."""
+        return 0
 
     @property
     def available(self) -> bool:
