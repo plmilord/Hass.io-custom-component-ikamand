@@ -70,6 +70,8 @@ Temperatures follow the Home Assistant unit system (°C or °F). To show a probe
 
 </span>
 
+Entity names are shown with the device name in front (e.g. *iKamand-693E Fan*) and are translated in English, French, Norwegian and Portuguese.
+
 Sensors | Type | Tested | Programmed entity attributes
 ------- | ---- | ------ | ----------------------------
 Fan | Sensor | ✓ | N/A
@@ -79,8 +81,8 @@ Probe 3 | Sensor | ✓ | N/A
 
 Controls | Type | Tested | Programmed entity attributes
 -------- | ---- | ------ | ----------------------------
-Fire It Up | Switch | ✓ | Recommended Times<br>200-400°F...10 min<br>400-600°F...20 min<br>600+°F.........30 min
-iKamand | Climate | ✓ | N/A
+Fire It Up | Switch | ✓ | Recommended Times (in the Home Assistant unit)<br>200-400°F / 93-204°C...10 min<br>400-600°F / 204-316°C...20 min<br>600+°F / 316+°C.........30 min
+*Device name* (e.g. iKamand-693E) | Climate | ✓ | N/A
 Probe 1 Target T° | Number | ✓ | N/A
 Probe 2 Target T° | Number | ✓ | N/A
 Probe 3 Target T° | Number | ✓ | N/A
