@@ -1,39 +1,22 @@
 """iKamand integration."""
 import homeassistant.helpers.config_validation as cv
-import voluptuous as vol
 
 from .const import _LOGGER, API, COORDINATOR, DOMAIN, IKAMAND_COMPONENTS
 from .coordinator import IkamandCoordinator
 from .ikamand import Ikamand
-from homeassistant.config_entries import SOURCE_IMPORT
 from homeassistant.const import CONF_HOST
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers.device_registry import format_mac
 
-CONFIG_SCHEMA = vol.Schema(
-    {
-        DOMAIN: vol.Schema(
-            {
-                vol.Required(CONF_HOST): cv.string,
-            }
-        )
-    },
-    extra=vol.ALLOW_EXTRA,
-)
+# Configured through the UI only (config flow); an `ikamand:` entry left in
+# configuration.yaml is reported by Home Assistant instead of being imported.
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
 async def async_setup(hass, base_config):
-    """Configure the iKamand component using flow only."""
+    """Set up the iKamand component (configuration is done through the UI)."""
 
     hass.data.setdefault(DOMAIN, {})
-
-    if DOMAIN in base_config:
-        # CONFIG_SCHEMA defines a single device (a dict), not a list
-        hass.async_create_task(
-            hass.config_entries.flow.async_init(
-                DOMAIN, context={"source": SOURCE_IMPORT}, data=dict(base_config[DOMAIN])
-            )
-        )
     return True
 
 

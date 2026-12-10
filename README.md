@@ -44,19 +44,10 @@ Copy the `custom_components/ikamand` to your custom_components folder. Reboot Ho
 
 ## Configuration
 
-The recommended way is the integrations page (see above). You can also configure the iKamand in `configuration.yaml`:
+The iKamand is configured through the integrations page only (see above): enter its IP address or host name. Configuration through `configuration.yaml` is not supported.
 
-```yaml
-ikamand:
-  host: 192.168.1.50  # IP address or host name of your iKamand
-```
-
-Restart Home Assistant. Please note:
-
-- The YAML entry is imported **once** as a regular integration entry; afterwards, the iKamand is managed from *Settings → Devices & services*. Later restarts do not create duplicates.
-- Only **one** iKamand can be configured this way.
-- The iKamand is identified by its MAC address: if its IP address changes, setting the new `host` (in YAML or through the integrations page) updates the existing entry instead of creating a second one. Giving your iKamand a fixed IP address (DHCP reservation) is still recommended.
-- The iKamand must be powered on and reachable when Home Assistant starts, otherwise the import is retried only at the next restart.
+- The iKamand is identified by its MAC address: if its IP address changes, adding it again with the new address updates the existing entry instead of creating a second one. Giving your iKamand a fixed IP address (DHCP reservation) is still recommended.
+- **If you configured the iKamand in `configuration.yaml` (versions 2.3 to 2.5.1):** your iKamand was already imported as a regular integration entry and keeps working. Remove the `ikamand:` lines from `configuration.yaml`; otherwise Home Assistant reports that this integration cannot be set up from YAML.
 
 ### Temperature units
 
@@ -92,7 +83,6 @@ Set Fan Duration | Number | ✓ | N/A
 
 ### Completed
 
-- [x] Bring the ability to configure this custom component via the entries in configuration.yaml
 - [x] Better error and exception handling to make this component transparent to the user
 - [x] Integrate the main ```ikamand``` program to improve connectivity, better error handling and eliminate dependency
 - [x] Make the sensors work properly
